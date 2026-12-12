@@ -276,7 +276,7 @@ impl PrayerTimes {
         time.round(Unit::Minute).unwrap()
     }
     fn longitude_difference(location: Location) -> Result<f32, crate::Error> {
-        let offset = jiff::Zoned::now().offset().seconds();
+        let offset = time::now().offset().seconds();
         let offset_hour = offset.seconds().total(Unit::Hour)?;
         let middle_longitude = offset_hour as f32 * 15.0;
         Ok((middle_longitude - location.longitude) / 15.0)

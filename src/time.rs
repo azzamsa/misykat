@@ -1,9 +1,9 @@
-use jiff::{self, Zoned, civil};
+use jiff::{self, ZonedDateTime, civil};
 
-pub fn now() -> jiff::Zoned {
-    Zoned::now()
+pub fn now() -> jiff::ZonedDateTime {
+    ZonedDateTime::now()
 }
 
 pub fn today() -> civil::Date {
-    Zoned::now().date()
+    ZonedDateTime::now().date()
 }
