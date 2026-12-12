@@ -1,4 +1,4 @@
 ## Release Checklist
 
-- Run `just release-check <level>`. Such as `just release-check minor`.
-- If everything is okay, Run `just release <level>`.
+- Run `just release-check <level>`. such as `just release-check minor`.
+- if everything is okay, run `just release <level>`.

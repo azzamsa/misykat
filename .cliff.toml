@@ -3,6 +3,7 @@ owner = "azzamsa"
 repo = "misykat"
 
 [changelog]
+output = "CHANGELOG.md"
 header = """
 # Changelog
 

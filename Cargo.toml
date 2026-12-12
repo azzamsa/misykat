@@ -4,20 +4,20 @@ version = "4.1.2"
 authors = ["azzamsa <me@azzamsa.com>"]
 categories = ["date-and-time", "science"]
 edition = "2024"
-keywords = ["salah", "pray", "islam", "hijri"]
+keywords = ["hijri", "islam", "pray", "salah"]
 license = "GPL-3.0-only"
 readme = "README.md"
 repository = "https://github.com/azzamsa/misykat"
 rust-version = "1.100.1"
 description = "Islamic library for Rust"
 
-[dependencies]
-jiff = "1.1.1"
-thiserror = "2.0.21"
-
 [package.metadata.release]
 sign-commit = true
 sign-tag = true
 tag-message = "v{{version}}"
 pre-release-commit-message = "v{{version}}"
-pre-release-hook = ["just", "_release-prepare", "{{version}}"]
+pre-release-hook = ["mise", "run", "release:prepare", "v{{version}}"]
+
+[dependencies]
+jiff = "1.1.1"
+thiserror = "2.0.21"

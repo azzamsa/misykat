@@ -2,55 +2,59 @@ name: CI
 
 on: [push, pull_request]
 
+env:
+  MISE_TASK_RUN_AUTO_INSTALL: false
+
 jobs:
   code_quality:
     name: Code Quality
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout source code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions-rust-lang/setup-rust-toolchain@v1
+      - uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1.17.0
         with:
           components: clippy, rustfmt
 
-      - uses: taiki-e/install-action@just
-      - uses: taiki-e/install-action@dprint
-      - uses: taiki-e/install-action@v2
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          tool: typos-cli
+          install: false
+          cache: true
 
-      - name: Show version information
-        shell: bash
+      # Install cargo-binstall first so `cargo:*` tools download prebuilt binaries.
+      - name: Install cargo-binstall
+        run: mise use --global cargo-binstall
+
+      - name: Install Tools
+        # Only the tools CI needs.
         run: |
-          just -V
-          dprint --version
+          mise install typos
 
-      - name: Ensure `fmt` has been run
-        run:  just fmt-check
-
-      - name: Run clippy
-        run: just lint
+      - name: Check Code Quality
+        run: mise run lint
 
   msrv:
     name: Minimum Supported Rust Version
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - name: Checkout source code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions-rust-lang/setup-rust-toolchain@v1
-
-      - uses: taiki-e/install-action@just
-      - uses: taiki-e/install-action@nextest
+      - uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1.17.0
 
       - name: Change Timezone
         run: |
           sudo timedatectl set-timezone Asia/Jakarta
           timedatectl status
 
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          install: false
+          cache: true
+
       - name: Run tests
-        run: just test
+        run: mise run test
 
   build:
     name: Build for ${{ matrix.build }}
@@ -59,18 +63,34 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { build: linux-gnu,  os: ubuntu-22.04, target: x86_64-unknown-linux-gnu    }
-          - { build: linux-musl, os: ubuntu-22.04, target: x86_64-unknown-linux-musl   }
-          - { build: win-gnu,    os: windows-2025, target: x86_64-pc-windows-gnu       }
-          - { build: win-msvc,   os: windows-2025, target: x86_64-pc-windows-msvc      }
-          - { build: win32-msvc, os: windows-2025, target: i686-pc-windows-msvc        }
-          - { build: macos,      os: macos-15    , target: x86_64-apple-darwin         }
+          - {
+              build: linux-gnu,
+              os: ubuntu-26.04,
+              target: x86_64-unknown-linux-gnu,
+            }
+          - {
+              build: linux-musl,
+              os: ubuntu-26.04,
+              target: x86_64-unknown-linux-musl,
+            }
+          - { build: win-gnu, os: windows-2025, target: x86_64-pc-windows-gnu }
+          - {
+              build: win-msvc,
+              os: windows-2025,
+              target: x86_64-pc-windows-msvc,
+            }
+          - {
+              build: win32-msvc,
+              os: windows-2025,
+              target: i686-pc-windows-msvc,
+            }
+          - { build: macos, os: macos-15, target: x86_64-apple-darwin }
 
     steps:
       - name: Checkout source code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions-rust-lang/setup-rust-toolchain@v1
+      - uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1.17.0
         with:
           target: ${{ matrix.target }}
 
