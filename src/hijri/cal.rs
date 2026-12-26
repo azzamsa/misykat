@@ -28,9 +28,13 @@ pub fn equation_of_time(julian_date: f32) -> f32 {
 }
 
 pub fn hijri_to_julian(date: civil::Date) -> i32 {
-    let year = i32::from(date.year());
-    let month = i32::from(date.month());
-    let day = i32::from(date.day());
+    ymd_to_julian(date.year(), date.month(), date.day())
+}
+
+/// Same as `hijri_to_julian`, also for the days a `civil::Date` can't hold: 29 Safar
+/// is not a valid 29 February in most years.
+pub(super) fn ymd_to_julian(year: i16, month: i8, day: i8) -> i32 {
+    let (year, month, day) = (i32::from(year), i32::from(month), i32::from(day));
     ((11 * year + 3) / 30) + (354 * year) + (30 * month) - ((month - 1) / 2) + day + 1_948_440 - 385
 }
 
@@ -64,6 +68,12 @@ pub fn gregorian_to_julian(date: civil::Date) -> f32 {
 }
 
 pub fn julian_to_hijri(julian_date: i32, correction_val: i32) -> civil::Date {
+    let (year, month, day) = julian_to_ymd(julian_date, correction_val);
+    civil::date(year, month, day)
+}
+
+/// Same as `julian_to_hijri`, also for the days a `civil::Date` can't hold.
+pub(super) fn julian_to_ymd(julian_date: i32, correction_val: i32) -> (i16, i8, i8) {
     let mut l = ((julian_date as f32 + correction_val as f32).floor() as i32 - 1_948_440) + 10632;
     let n = (((l - 1) / 10631) as f32).floor();
     l = l - (10631_f32 * n) as i32 + 354;
@@ -82,7 +92,7 @@ pub fn julian_to_hijri(julian_date: i32, correction_val: i32) -> civil::Date {
     let day = ((l - ((709_f32 * month) as i32 / 24)) as f32).floor();
     let year = ((30_f32.mul_add(n, j) as i32 - 30) as f32).floor();
 
-    civil::date(year as i16, month as i8, day as i8)
+    (year as i16, month as i8, day as i8)
 }
 
 pub fn julian_to_gregorian(julian_date: f32) -> civil::Date {
