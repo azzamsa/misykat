@@ -62,8 +62,9 @@ impl HijriDate {
         hijri_to_julian(date)
     }
     pub fn to_gregorian(&self) -> civil::Date {
+        // `to_julian` is the Julian day at midnight, rounded down
         let julian = self.to_julian();
-        julian_to_gregorian(julian as f32)
+        julian_to_gregorian(julian as f32 + 0.5)
     }
     pub fn next_date(self) -> Self {
         let julian = self.to_julian();
@@ -133,7 +134,8 @@ mod tests {
     fn to_gregorian() -> Result<(), crate::Error> {
         let hijri_date = HijriDate::new(1442, 8, 25)?;
         let gregorian = hijri_date.to_gregorian();
-        assert_eq!(gregorian, civil::date(2021, 4, 13));
+        // the same day as in `from_gregorian`
+        assert_eq!(gregorian, civil::date(2021, 4, 9));
         Ok(())
     }
     #[test]

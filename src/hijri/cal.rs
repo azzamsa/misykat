@@ -85,25 +85,24 @@ pub fn julian_to_hijri(julian_date: i32, correction_val: i32) -> civil::Date {
     civil::date(year as i16, month as i8, day as i8)
 }
 
-pub fn julian_to_gregorian(mut julian_date: f32) -> civil::Date {
-    julian_date = (julian_date as i32 + 5) as f32;
-    let z = julian_date.floor() as i32;
-    let f = julian_date as i32 - z;
+pub fn julian_to_gregorian(julian_date: f32) -> civil::Date {
+    // The civil day begins at midnight, half a day before the Julian day
+    let z = (julian_date + 0.5).floor() as i32;
 
     let a = if z < 2_299_161 {
         z
     } else {
-        let alpha = ((z as f32 - 1_867_216.25) / 36524.25).floor();
-        ((z + 1) + alpha as i32) - ((alpha as i32 / 4) as f32).floor() as i32
+        let alpha = ((f64::from(z) - 1_867_216.25) / 36524.25).floor() as i32;
+        z + 1 + alpha - alpha / 4
     };
 
     let b = a + 1524;
-    let c = ((b as f32 - 122.1) / 365.25).floor();
-    let d = (365.25 * c).floor();
-    let e = ((b - d as i32) as f32 / 30.6001).floor(); //  The 30.6001 SHOULD NOT BE REPLACED by 30.6
+    let c = ((f64::from(b) - 122.1) / 365.25).floor();
+    let d = (365.25 * c).floor() as i32;
+    let e = (f64::from(b - d) / 30.6001).floor(); //  The 30.6001 SHOULD NOT BE REPLACED by 30.6
 
     // Calculate the day
-    let day = (b - d as i32) - (30.6001 * e).floor() as i32 + f;
+    let day = b - d - (30.6001 * e).floor() as i32;
 
     // Calculate the month
     let month = e as i32 - if (e as i32) < 14 { 1 } else { 13 };
@@ -173,7 +172,18 @@ mod tests {
     }
     #[test]
     fn test_julian_to_gregorian() {
-        assert_eq!(julian_to_gregorian(2459313.0), civil::date(2021, 4, 13));
-        assert_eq!(julian_to_gregorian(2415020.5), civil::date(1900, 1, 5));
+        assert_eq!(julian_to_gregorian(2459313.0), civil::date(2021, 4, 8));
+        assert_eq!(julian_to_gregorian(2459313.5), civil::date(2021, 4, 9));
+        assert_eq!(julian_to_gregorian(2415020.5), civil::date(1900, 1, 1));
+        assert_eq!(julian_to_gregorian(2_436_116.31), civil::date(1957, 10, 4));
+        assert_eq!(julian_to_gregorian(1842713.0), civil::date(333, 1, 27));
+    }
+    #[test]
+    fn test_gregorian_round_trip() {
+        let mut date = civil::date(1900, 1, 1);
+        while date.year() < 2100 {
+            assert_eq!(julian_to_gregorian(gregorian_to_julian(date)), date);
+            date = date.tomorrow().unwrap();
+        }
     }
 }
