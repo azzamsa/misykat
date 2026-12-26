@@ -1,8 +1,6 @@
 use jiff::civil;
 
-use crate::hijri::cal::{
-    gregorian_to_julian, hijri_to_julian, julian_to_gregorian, julian_to_hijri,
-};
+use crate::hijri::cal::{gregorian_to_julian, julian_to_gregorian, julian_to_ymd, ymd_to_julian};
 use crate::time;
 
 const ARABIC_MONTHS: [&str; 12] = [
@@ -58,12 +56,12 @@ impl HijriDate {
         })
     }
     pub fn to_julian(&self) -> i32 {
-        let date = civil::date(self.year, self.month, self.day);
-        hijri_to_julian(date)
+        ymd_to_julian(self.year, self.month, self.day)
     }
     pub fn to_gregorian(&self) -> civil::Date {
+        // `to_julian` is the Julian day at midnight, rounded down
         let julian = self.to_julian();
-        julian_to_gregorian(julian as f32)
+        julian_to_gregorian(julian as f32 + 0.5)
     }
     pub fn next_date(self) -> Self {
         let julian = self.to_julian();
@@ -73,14 +71,14 @@ impl HijriDate {
         Self::from_gregorian(time::today(), correction_val)
     }
     pub fn from_julian(julian_date: i32, correction_val: i32) -> Self {
-        let date = julian_to_hijri(julian_date, correction_val);
+        let (year, month, day) = julian_to_ymd(julian_date, correction_val);
 
         Self {
-            year: date.year(),
-            month: date.month(),
-            day: date.day(),
-            month_arabic: Self::month_arabic(date.month()),
-            month_english: Self::month_english(date.month()),
+            year,
+            month,
+            day,
+            month_arabic: Self::month_arabic(month),
+            month_english: Self::month_english(month),
         }
     }
     fn month_arabic(month: i8) -> String {
@@ -90,15 +88,7 @@ impl HijriDate {
         ENGLISH_MONTHS[(month - 1) as usize].to_string()
     }
     pub fn from_gregorian(date: civil::Date, correction_val: i32) -> Self {
-        let date = julian_to_hijri(gregorian_to_julian(date) as i32, correction_val);
-
-        Self {
-            year: date.year(),
-            month: date.month(),
-            day: date.day(),
-            month_arabic: Self::month_arabic(date.month()),
-            month_english: Self::month_english(date.month()),
-        }
+        Self::from_julian(gregorian_to_julian(date) as i32, correction_val)
     }
 }
 
@@ -133,8 +123,26 @@ mod tests {
     fn to_gregorian() -> Result<(), crate::Error> {
         let hijri_date = HijriDate::new(1442, 8, 25)?;
         let gregorian = hijri_date.to_gregorian();
-        assert_eq!(gregorian, civil::date(2021, 4, 13));
+        // the same day as in `from_gregorian`
+        assert_eq!(gregorian, civil::date(2021, 4, 9));
         Ok(())
+    }
+    #[test]
+    fn twenty_ninth_of_safar() {
+        let hijri_date = HijriDate::from_gregorian(civil::date(2025, 8, 25), 0);
+        assert_eq!(hijri_date.day, 29);
+        assert_eq!(hijri_date.month, 2);
+        assert_eq!(hijri_date.year, 1447);
+        assert_eq!(hijri_date.to_gregorian(), civil::date(2025, 8, 25));
+        assert_eq!(hijri_date.next_date().month, 3);
+    }
+    #[test]
+    fn gregorian_round_trip() {
+        let mut date = civil::date(1900, 1, 1);
+        while date.year() < 2100 {
+            assert_eq!(HijriDate::from_gregorian(date, 0).to_gregorian(), date);
+            date = date.tomorrow().unwrap();
+        }
     }
     #[test]
     fn from_gregorian() -> Result<(), crate::Error> {
